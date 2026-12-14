@@ -200,15 +200,15 @@
 			"name": "Speeder 700 GT",
 			"status": "confirmed",
 			"aliases": ["Pegassi Speeder"],
-			"description": "A speedboat styled after the classic Italian runabout.",
+			"description": "A speedboat styled after the Frauscher 1017 GT.",
 			"sources": [
 				{
 					"url": "https://www.youtube.com/watch?v=QdBZY2fkU-0",
 					"title": "Grand Theft Auto VI Trailer 1 - Rockstar Games (YouTube)"
 				},
 				{
-					"url": "https://www.gtabase.com/gta-6/vehicles/speeder",
-					"title": "Pegassi Speeder - GTA 6 Vehicle - GTABase"
+					"url": "https://www.gtabase.com/vehicles/gta-6/frauscher-1017-gt",
+					"title": "Speeder 700 GT - GTA 6 Vehicle - GTABase"
 				}
 			]
 		},
