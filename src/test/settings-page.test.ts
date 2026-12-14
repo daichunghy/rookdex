@@ -289,12 +289,12 @@ describe("Settings page (spec §7)", () => {
 		[
 			"en",
 			"Android app",
-			"Coming to Google Play soon. Until then, install Rookdex from your browser.",
+			"Coming to Google Play for everyone soon. Until then, install Rookdex from your browser.",
 		],
 		[
 			"nb",
 			"Android-app",
-			"Kommer snart på Google Play. Til da kan du installere Rookdex fra nettleseren.",
+			"Kommer snart på Google Play for alle. Til da kan du installere Rookdex fra nettleseren.",
 		],
 	] as const)(
 		"says the Android app is coming to Google Play on the website in %s",
@@ -302,7 +302,11 @@ describe("Settings page (spec §7)", () => {
 			const doc = await settings(locale)
 			const row = [...doc.querySelectorAll("#about dl > div")][1]
 			expect(row?.hasAttribute("data-play-row")).toBe(true)
+			// The installed app's CSS reads this order: install row, this row, then an always-shown row.
 			expect(row?.previousElementSibling?.hasAttribute("data-install-row")).toBe(true)
+			const next = row?.nextElementSibling
+			expect(next?.classList.contains("row")).toBe(true)
+			expect(next?.hasAttribute("hidden")).toBe(false)
 			expect(row?.querySelector("dt")?.textContent).toBe(term)
 			expect(row?.querySelector("dd")?.textContent?.trim()).toBe(note)
 			expect(row?.hasAttribute("hidden")).toBe(false)

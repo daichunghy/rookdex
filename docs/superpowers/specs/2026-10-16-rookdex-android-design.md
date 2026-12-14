@@ -41,7 +41,7 @@ GTA VI launches Thursday 19 November 2026. A new personal Play account needs a c
 Content, in this order (checked against the code on 2026-10-16):
 
 1. **What Rookdex stores, on your device only.** Profiles and progress (IndexedDB). The active profile, the language choice and two "already seen" flags: the install prompt and the storage hint (`localStorage`). "Update later" lasts until the tab closes (`sessionStorage`). An offline copy of the site (the service worker cache).
-2. **No account, no tracking.** No account, no cookies, no analytics, no ads, no trackers. Fonts are self-hosted.
+2. **No account, no tracking.** No account, no cookies, no analytics, no ads, no trackers. Fonts are self-hosted. (Heading changed 2026-12-14 from "What leaves your device: nothing": the host sees your IP address, and email, GitHub reports and the age check leave the device too.)
 3. **Hosting.** Cloudflare serves the site. Like any web host, it sees your IP address to deliver the pages. Rookdex runs no server code and keeps no logs (`wrangler.jsonc` serves static assets only). Production was checked on 2026-10-16: no cookies, and no Cloudflare analytics beacon injected. Link to Cloudflare's privacy policy through `ExternalLink`; the Norwegian copy notes that the page is in English.
 4. **Links to other sites.** Sources and the GitHub link go to other sites; their own policies apply there.
 5. **The Android app.** It is this website opened in the phone's browser (usually Chrome, but a TWA can open in another default browser), so everything above applies, plus that browser's own policy.

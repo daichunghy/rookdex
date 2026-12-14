@@ -84,7 +84,7 @@ describe("Privacy page (Android spec §3)", () => {
 		const doc = await page(locale)
 		expect([...doc.querySelectorAll("main section > h2")].map((h) => h.textContent)).toEqual([
 			t("privacy.storedTitle"),
-			t("privacy.leavesTitle"),
+			t("privacy.trackingTitle"),
 			t("privacy.securityTitle"),
 			t("privacy.hostingTitle"),
 			t("privacy.linksTitle"),
