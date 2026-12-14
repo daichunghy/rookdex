@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest"
+import { classify, pageUrls, readPage, SCRIPT_ONLY_CHARS, seedUrls } from "./check-links.mjs"
+
+const filler = (n: number) => "word ".repeat(Math.ceil(n / 5)).slice(0, n)
+const html = (title: string, body: string) =>
+	`<!doctype html><html><head><title>${title}</title><script>var x = "page not found"</script></head><body>${body}</body></html>`
+
+describe("seedUrls", () => {
+	it("finds every http(s) string with the id of its nearest item", () => {
+		const data = {
+			id: "vehicles/root",
+			sources: [{ url: "https://a.example/one", title: "One" }],
+			items: [
+				{ id: "vehicles/car", sources: [{ url: "https://b.example/two" }], note: "not a url" },
+			],
+		}
+		expect(seedUrls(data, "src/seed/x.json")).toEqual([
+			{ url: "https://a.example/one", where: "src/seed/x.json vehicles/root" },
+			{ url: "https://b.example/two", where: "src/seed/x.json vehicles/car" },
+		])
+	})
+
+	it("names only the file for a URL outside any item", () => {
+		expect(seedUrls([{ url: "https://a.example/" }], "f.json")).toEqual([
+			{ url: "https://a.example/", where: "f.json" },
+		])
+	})
+})
+
+describe("pageUrls", () => {
+	it("keeps external links and skips same-site, relative, in-page and mailto links", () => {
+		const page = [
+			'<a href="https://github.com/rookdex/rookdex">src</a>',
+			'<a href="https://rookdex.app/nb/">home</a>',
+			'<a href="/en/tracker/">tracker</a>',
+			'<a href="#main">skip</a>',
+			'<a href="mailto:legal@rookdex.app">mail</a>',
+			'<link rel="canonical" href="https://elsewhere.example/">',
+		].join("")
+		expect(pageUrls(page, "dist/en/index.html")).toEqual([
+			{ url: "https://github.com/rookdex/rookdex", where: "dist/en/index.html" },
+		])
+	})
+})
+
+describe("readPage", () => {
+	it("reads the title, the first heading and the text, without scripts or styles", () => {
+		const page = readPage(
+			html("A &amp; B", "<style>p{}</style><h1>Big <em>news</em></h1><p>Body&nbsp;text</p>")
+		)
+		expect(page).toEqual({ title: "A & B", heading: "Big news", text: "A & B Big news Body text" })
+	})
+})
+
+describe("classify", () => {
+	const url = "https://site.example/articles/one"
+	const ok = (body: string, title = "An article") =>
+		classify({ url, status: 200, finalUrl: url, html: html(title, body) })
+
+	it("passes a page with its content", () => {
+		expect(ok(`<h1>An article</h1><p>${filler(2000)}</p>`).kind).toBe("ok")
+	})
+
+	it("passes an answer that isn't a page", () => {
+		expect(classify({ url, status: 200, finalUrl: url })).toEqual({
+			kind: "ok",
+			note: "200, not a page",
+		})
+	})
+
+	it("fails a 404 and a missing host, and lists other fetch failures apart", () => {
+		expect(
+			classify({ url, status: 404, finalUrl: url, html: html("404 Page Not Found", "") })
+		).toEqual({
+			kind: "dead",
+			note: "404",
+		})
+		expect(classify({ url, error: "ENOTFOUND" }).kind).toBe("dead")
+		expect(classify({ url, error: "ERR_HTTP2_STREAM_ERROR" })).toEqual({
+			kind: "unreachable",
+			note: "ERR_HTTP2_STREAM_ERROR",
+		})
+	})
+
+	it("reads a retired page that still answers 200 as dead (the old Chrome privacy notice)", () => {
+		const retired = ok(
+			"<p>The Chrome Privacy Notice is no longer available. Your personal information will continue to be used and protected.</p>",
+			"Chrome Browser Privacy Policy - Google Chrome"
+		)
+		expect(retired.kind).toBe("soft-dead")
+		expect(retired.note).toContain("Chrome Browser Privacy Policy")
+	})
+
+	it("trusts a long page's body, and reads only its title and heading for a not-found phrase", () => {
+		expect(
+			ok(`<p>${filler(2000)} the item is no longer available in stores ${filler(200)}</p>`).kind
+		).toBe("ok")
+		expect(ok(`<h1>Page not found</h1><p>${filler(2000)}</p>`).kind).toBe("soft-dead")
+	})
+
+	it("ignores a not-found phrase inside a script", () => {
+		expect(ok(`<p>${filler(400)}</p>`).kind).toBe("ok")
+	})
+
+	it("reads a redirect to the home page or a 404 path as dead", () => {
+		const home = classify({
+			url,
+			status: 200,
+			finalUrl: "https://www.site.example/",
+			html: html("Home", filler(3000)),
+		})
+		expect(home.kind).toBe("soft-dead")
+		const notFound = classify({
+			url,
+			status: 200,
+			finalUrl: "https://site.example/404",
+			html: html("Help", filler(3000)),
+		})
+		expect(notFound.kind).toBe("soft-dead")
+		const root = classify({
+			url: "https://site.example/",
+			status: 200,
+			finalUrl: "https://site.example/",
+			html: html("Home", filler(3000)),
+		})
+		expect(root.kind).toBe("ok")
+	})
+
+	it("lists turned-away requests and challenge pages as blocked", () => {
+		for (const status of [401, 403, 429])
+			expect(classify({ url, status, finalUrl: url, html: "" }).kind).toBe("blocked")
+		expect(
+			classify({ url, status: 503, finalUrl: url, html: html("Just a moment...", "") }).kind
+		).toBe("blocked")
+	})
+
+	it("lists a page with almost no text as built by script", () => {
+		expect(ok(filler(SCRIPT_ONLY_CHARS - 50), "").kind).toBe("script-only")
+	})
+})
