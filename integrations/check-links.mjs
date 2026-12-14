@@ -2,8 +2,10 @@
 // every external <a href> in the built pages. A link can answer 200 and still be dead (a retired
 // page that says so), so the page text counts as much as the status. Run by hand after a build
 // (npm run build && npm run check:links), never in CI: other people's servers make it flaky.
-// Exits 1 when a link is dead or reads as dead. Bot-blocked and script-only pages are listed
-// apart, since only a browser can tell whether they still hold the content.
+// Exits 1 when a link is dead or reads as dead. A page that turns the checker away, moves to
+// another site or never answers is listed apart for a read by hand. The checker names itself and
+// never works around a bot check: only a plain 200 with almost no text is opened in a browser.
+import { lookup } from "node:dns/promises"
 import { readFile, stat } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -18,15 +20,15 @@ export const SCRIPT_ONLY_CHARS = 200
 /** Below this many characters a not-found phrase anywhere in the text marks the page as dead. */
 export const SHORT_PAGE_CHARS = 1500
 
+/** Phrases a retired or missing page uses. "404" counts only in the title or the first heading. */
 const NOT_FOUND = [
-	/\b404\b/,
 	/page not found/,
 	/not be found/,
 	/no longer available/,
 	/(does not|doesn't|no longer) exists?/,
 	/has been (removed|retired|deleted)/,
 	/page (you requested|you are looking for|you're looking for)/,
-	/isn't available/,
+	/(page|content) isn't available/,
 ]
 
 const CHALLENGE = [
@@ -34,7 +36,11 @@ const CHALLENGE = [
 	/attention required/,
 	/access denied/,
 	/are you a (human|robot)/,
+	/request unsuccessful/,
 ]
+
+/** Response headers a bot check sets on the page it shows instead of the real one. */
+const CHALLENGE_HEADERS = ["cf-mitigated", "x-amzn-waf-action"]
 
 /** Every http(s) URL among the string values of `data`, each with the id of its nearest item. */
 export function seedUrls(data, file) {
@@ -72,14 +78,15 @@ export function pageUrls(html, file, site = SITE) {
 	return found
 }
 
-/** The page's title, its first heading and its visible text, each with runs of space collapsed. */
+/** The page's title, its first heading and its visible text, each with runs of space collapsed
+ *  and curly apostrophes made straight. */
 export function readPage(html) {
 	const clean = (s) =>
 		(s ?? "")
 			.replace(/<[^>]+>/g, " ")
 			.replace(/&nbsp;|&#160;/g, " ")
 			.replace(/&amp;/g, "&")
-			.replace(/&#39;|&apos;|&rsquo;/g, "'")
+			.replace(/&#39;|&#x27;|&apos;|&rsquo;|&#8217;|’/g, "'")
 			.replace(/\s+/g, " ")
 			.trim()
 	const body = html.replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, " ")
@@ -90,52 +97,67 @@ export function readPage(html) {
 	}
 }
 
+const bareHost = (url) => url.host.replace(/^www\./, "")
+
 /**
- * What a response says about its link: "ok", "dead", "soft-dead", "blocked" or "script-only",
- * with a short note. `error` is the fetch failure's code when no response came; `html` is missing
- * when the answer isn't a page (a PDF, an image).
+ * What a response says about its link, with a short note: "ok", "dead" (404, 410, no such host),
+ * "soft-dead" (answers, but reads as dead), "blocked" (turned away or shown a bot check),
+ * "moved" (ends on another site), "unreachable" (no answer or a server error) or "script-only"
+ * (a 200 with almost no text). `error` is the fetch failure's code when no response came; `html`
+ * is missing when the answer isn't a page (a PDF, an image).
  */
-export function classify({ url, status, finalUrl, html, error }) {
+export function classify({ url, status, finalUrl, html, headers = {}, error }) {
 	if (error) {
 		return error === "ENOTFOUND"
 			? { kind: "dead", note: "host not found" }
 			: { kind: "unreachable", note: error }
 	}
-	if (html === undefined && status < 400) return { kind: "ok", note: `${status}, not a page` }
 	const page = readPage(html ?? "")
-	const lead = `${page.title} ${page.heading}`.toLowerCase()
+	const title = page.title.toLowerCase()
 	if (status === 401 || status === 403 || status === 429)
 		return { kind: "blocked", note: String(status) }
-	if (CHALLENGE.some((re) => re.test(page.title.toLowerCase()))) {
-		return { kind: "blocked", note: `${status} challenge page` }
-	}
-	if (status >= 400) return { kind: "dead", note: String(status) }
-	const from = new URL(url)
-	const to = new URL(finalUrl ?? url)
 	if (
-		from.pathname.length > 1 &&
-		to.pathname === "/" &&
-		to.host.replace(/^www\./, "") === from.host.replace(/^www\./, "")
+		status === 202 ||
+		CHALLENGE_HEADERS.some((name) => headers[name]) ||
+		CHALLENGE.some((re) => re.test(title))
 	) {
+		return { kind: "blocked", note: `${status}, a bot check` }
+	}
+	if (status === 404 || status === 410) return { kind: "dead", note: String(status) }
+	if (status < 200 || status >= 300) return { kind: "unreachable", note: String(status) }
+	if (html === undefined) return { kind: "ok", note: `${status}, not a page` }
+
+	let from
+	let to
+	try {
+		from = new URL(url)
+		to = new URL(finalUrl ?? url)
+	} catch {
+		return { kind: "dead", note: "not a valid address" }
+	}
+	if (bareHost(to) !== bareHost(from)) return { kind: "moved", note: `ends on ${to.href}` }
+	if (from.pathname.length > 1 && to.pathname === "/") {
 		return { kind: "soft-dead", note: `redirects to the home page ${to.href}` }
 	}
 	if (/\/(404|not-found)\/?$/.test(to.pathname))
 		return { kind: "soft-dead", note: `redirects to ${to.href}` }
+	const lead = `${title} ${page.heading.toLowerCase()}`
+	const text = page.text.toLowerCase()
 	const short = page.text.length < SHORT_PAGE_CHARS
-	const phrase = NOT_FOUND.find(
-		(re) => re.test(lead) || (short && re.test(page.text.toLowerCase()))
-	)
-	if (phrase) {
-		const where = page.title || page.heading || page.text.slice(0, 80)
-		return { kind: "soft-dead", note: `${status}, reads "${where.slice(0, 80)}"` }
+	if (/\b404\b/.test(lead) || NOT_FOUND.some((re) => re.test(lead) || (short && re.test(text)))) {
+		const shown = page.title || page.heading || page.text.slice(0, 80)
+		return { kind: "soft-dead", note: `${status}, reads "${shown.slice(0, 80)}"` }
 	}
 	if (page.text.length < SCRIPT_ONLY_CHARS)
 		return { kind: "script-only", note: `${page.text.length} characters` }
 	return { kind: "ok", note: String(status) }
 }
 
-/** Says what it is. A site that turns it away is listed as blocked for a read by hand. */
+/** Says what it is, in fetch and in the browser alike. */
 const UA = "rookdex-link-check (+https://github.com/rookdex/rookdex)"
+
+/** The pause between two requests to the same host. */
+const HOST_PAUSE_MS = 1000
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -159,8 +181,14 @@ async function load(url) {
 				await wait(Math.min(after > 0 ? after * 1000 : 5000 * (attempt + 1), 30_000))
 				continue
 			}
-			if (response.status >= 500 && attempt === 0) continue
-			return { url, status: response.status, finalUrl: response.url, html }
+			if (response.status >= 500 && attempt === 0) {
+				await wait(3000)
+				continue
+			}
+			const headers = Object.fromEntries(
+				CHALLENGE_HEADERS.map((name) => [name, response.headers.get(name)])
+			)
+			return { url, status: response.status, finalUrl: response.url, html, headers }
 		} catch (error) {
 			failure = error.cause?.code ?? error.name
 			if (failure === "ENOTFOUND" || attempt >= 1) return { url, error: failure }
@@ -169,10 +197,11 @@ async function load(url) {
 	return { url, error: failure ?? "no answer" }
 }
 
-/** The page after its scripts have run, for one that answered with almost no text. */
+/** The page after its scripts have run, for a plain 200 that came with almost no text. */
 async function render(browser, url) {
-	const page = await browser.newPage({ locale: "en-US" })
+	let page
 	try {
+		page = await browser.newPage({ userAgent: UA, locale: "en-US" })
 		const response = await page.goto(url, { waitUntil: "load", timeout: 30_000 })
 		await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {})
 		return {
@@ -180,30 +209,44 @@ async function render(browser, url) {
 			status: response?.status() ?? 0,
 			finalUrl: page.url(),
 			html: await page.content(),
+			headers: await response?.allHeaders(),
 		}
 	} catch (error) {
 		return { url, error: error.name }
 	} finally {
-		await page.close()
+		await page?.close()
 	}
 }
 
-/** Runs `task` over `items`, at most `total` at once and one at a time against each host. */
+/** Runs `task` over `items`, at most `total` at once and one at a time against each host, with a
+ *  pause between two requests to the same host. A task that throws counts as unreachable. */
 async function pool(items, task, total = 8) {
+	const hostOf = (item) => {
+		try {
+			return new URL(item).host
+		} catch {
+			return item
+		}
+	}
 	const busy = new Set()
 	const queue = [...items]
 	const results = []
 	const next = async () => {
 		while (queue.length > 0) {
-			const index = queue.findIndex((item) => !busy.has(new URL(item).host))
+			const index = queue.findIndex((item) => !busy.has(hostOf(item)))
 			if (index === -1) {
 				await wait(50)
 				continue
 			}
 			const [item] = queue.splice(index, 1)
-			const host = new URL(item).host
+			const host = hostOf(item)
 			busy.add(host)
-			results.push(await task(item))
+			try {
+				results.push(await task(item))
+			} catch (error) {
+				results.push({ url: item, kind: "unreachable", note: String(error) })
+			}
+			await wait(HOST_PAUSE_MS)
 			busy.delete(host)
 		}
 	}
@@ -218,7 +261,14 @@ async function main() {
 		console.error(
 			"No dist/ folder: run npm run build first, so the built pages' links are checked too."
 		)
-		process.exit(2)
+		process.exitCode = 2
+		return
+	}
+	// Offline, every host would read as missing and every link as dead.
+	if (!(await lookup("github.com").catch(() => null))) {
+		console.error("No network: github.com doesn't resolve, so no link can be checked.")
+		process.exitCode = 2
+		return
 	}
 	const filter = process.argv[2]
 	const found = []
@@ -240,7 +290,7 @@ async function main() {
 		...classify(await load(url)),
 	}))
 
-	// Pages that answered but build their text by script get read again after it runs.
+	// A plain 200 with almost no text builds its page by script, so it is read again after it runs.
 	const scripted = results.filter((r) => r.kind === "script-only")
 	if (scripted.length > 0) {
 		console.log(`Rendering ${scripted.length} script-built pages in Chromium...`)
@@ -264,7 +314,8 @@ async function main() {
 	const groups = [
 		["dead", "Dead"],
 		["soft-dead", "Answers, but reads as dead"],
-		["unreachable", "No answer twice (read by hand)"],
+		["moved", "Ends on another site (read by hand)"],
+		["unreachable", "No answer or a server error (read by hand)"],
 		["script-only", "Still empty after rendering (read by hand)"],
 		["blocked", "Turns automated requests away (read by hand)"],
 	]
@@ -282,7 +333,7 @@ async function main() {
 	console.log(
 		`\n${results.filter((r) => r.kind === "ok").length} ok, ${failing} dead or reading as dead.`
 	)
-	process.exit(failing > 0 ? 1 : 0)
+	process.exitCode = failing > 0 ? 1 : 0
 }
 
 if (process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]))

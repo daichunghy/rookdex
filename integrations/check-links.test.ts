@@ -68,14 +68,23 @@ describe("classify", () => {
 		})
 	})
 
-	it("fails a 404 and a missing host, and lists other fetch failures apart", () => {
+	it("fails a 404, a 410 and a missing host, and lists server errors and other failures apart", () => {
 		expect(
 			classify({ url, status: 404, finalUrl: url, html: html("404 Page Not Found", "") })
 		).toEqual({
 			kind: "dead",
 			note: "404",
 		})
+		expect(classify({ url, status: 410, finalUrl: url, html: "" }).kind).toBe("dead")
 		expect(classify({ url, error: "ENOTFOUND" }).kind).toBe("dead")
+		for (const status of [500, 503, 999]) {
+			expect(
+				classify({ url, status, finalUrl: url, html: html("Service Unavailable", "") })
+			).toEqual({
+				kind: "unreachable",
+				note: String(status),
+			})
+		}
 		expect(classify({ url, error: "ERR_HTTP2_STREAM_ERROR" })).toEqual({
 			kind: "unreachable",
 			note: "ERR_HTTP2_STREAM_ERROR",
@@ -96,6 +105,18 @@ describe("classify", () => {
 			ok(`<p>${filler(2000)} the item is no longer available in stores ${filler(200)}</p>`).kind
 		).toBe("ok")
 		expect(ok(`<h1>Page not found</h1><p>${filler(2000)}</p>`).kind).toBe("soft-dead")
+	})
+
+	it("counts 404 only in the title or heading, so a number in a short page passes", () => {
+		expect(ok(`<p>The trailer passed 404 million views. ${filler(400)}</p>`).kind).toBe("ok")
+		expect(ok(`<p>${filler(2000)}</p>`, "Error 404").kind).toBe("soft-dead")
+	})
+
+	it("matches curly apostrophes as straight ones", () => {
+		expect(
+			ok(`<p>${filler(2000)}</p>`, "Sorry, the page you’re looking for doesn’t exist").kind
+		).toBe("soft-dead")
+		expect(ok(`<h1>This page doesn&#x27;t exist</h1><p>${filler(2000)}</p>`).kind).toBe("soft-dead")
 	})
 
 	it("ignores a not-found phrase inside a script", () => {
@@ -126,12 +147,45 @@ describe("classify", () => {
 		expect(root.kind).toBe("ok")
 	})
 
+	it("lists a page that ends on another site apart, with where it went", () => {
+		const consent = classify({
+			url: "https://www.youtube.com/watch?v=x",
+			status: 200,
+			finalUrl: "https://consent.youtube.com/m?continue=x",
+			html: html("Before you continue to YouTube", filler(3000)),
+		})
+		expect(consent).toEqual({
+			kind: "moved",
+			note: "ends on https://consent.youtube.com/m?continue=x",
+		})
+	})
+
 	it("lists turned-away requests and challenge pages as blocked", () => {
 		for (const status of [401, 403, 429])
 			expect(classify({ url, status, finalUrl: url, html: "" }).kind).toBe("blocked")
 		expect(
 			classify({ url, status: 503, finalUrl: url, html: html("Just a moment...", "") }).kind
 		).toBe("blocked")
+	})
+
+	it("lists a bot check that answers 200 or 202 as blocked, so it is never opened in a browser", () => {
+		expect(classify({ url, status: 202, finalUrl: url, html: html("", "") }).kind).toBe("blocked")
+		const waf = classify({
+			url,
+			status: 200,
+			finalUrl: url,
+			html: html("", ""),
+			headers: { "x-amzn-waf-action": "challenge" },
+		})
+		expect(waf.kind).toBe("blocked")
+		const cloudflare = classify({
+			url,
+			status: 200,
+			finalUrl: url,
+			html: html("", ""),
+			headers: { "cf-mitigated": "challenge" },
+		})
+		expect(cloudflare.kind).toBe("blocked")
 	})
 
 	it("lists a page with almost no text as built by script", () => {
