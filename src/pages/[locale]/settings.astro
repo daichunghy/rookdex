@@ -198,8 +198,7 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 					<span data-install-ios hidden>{t("settings.iosHowTo")}</span>
 				</dd>
 			</div>
-			{/* One copy key, so the line can become a Google Play link once the listing is live. The
-			    installed app hides it: the Play app shows the site in standalone mode too. */}
+			{/* One copy key, so the line can become a Google Play link once the listing is live. */}
 			<div class="row row-long" data-play-row>
 				<dt>{t("settings.android")}</dt>
 				<dd>{t("settings.playNote")}</dd>
@@ -453,11 +452,9 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 		border-top: 1px solid var(--border);
 	}
 
-	/* The settings.playNote row is for the website. The installed app (the Play app included) hides
-	   it, since it would point people to where they already are. Its wording still holds in the one
-	   in-app case this misses: the Play app falling back to a Custom Tab (fallbackType customtabs in
-	   docs/android/twa-manifest.json), which reports display-mode browser. Until the install row
-	   shows "Installed", the row after this one opens the list, so it drops its separator. */
+	/* The installed app, the Play app included, hides the settings.playNote row. Its wording still
+	   holds in a Play app Custom Tab fallback (display-mode browser). While the install row is hidden,
+	   the row after this one opens the list, so it drops its separator. */
 	@media (display-mode: standalone) {
 		.rows > [data-play-row] {
 			display: none;

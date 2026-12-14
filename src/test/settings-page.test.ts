@@ -9,6 +9,8 @@ import { axeViolations } from "./axe"
 import { renderDoc } from "./render"
 
 const settings = (locale: "en" | "nb") => renderDoc(Settings, { params: { locale } })
+// The page source, for the checks jsdom cannot make (no layout, no media queries).
+const source = readFileSync(new URL("../pages/[locale]/settings.astro", import.meta.url), "utf8")
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -300,13 +302,7 @@ describe("Settings page (spec §7)", () => {
 		"says the Android app is coming to Google Play on the website in %s",
 		async (locale, term, note) => {
 			const doc = await settings(locale)
-			const row = [...doc.querySelectorAll("#about dl > div")][1]
-			expect(row?.hasAttribute("data-play-row")).toBe(true)
-			// The installed app's CSS reads this order: install row, this row, then an always-shown row.
-			expect(row?.previousElementSibling?.hasAttribute("data-install-row")).toBe(true)
-			const next = row?.nextElementSibling
-			expect(next?.classList.contains("row")).toBe(true)
-			expect(next?.hasAttribute("hidden")).toBe(false)
+			const row = doc.querySelector("#about [data-play-row]")
 			expect(row?.querySelector("dt")?.textContent).toBe(term)
 			expect(row?.querySelector("dd")?.textContent?.trim()).toBe(note)
 			expect(row?.hasAttribute("hidden")).toBe(false)
@@ -523,8 +519,6 @@ describe("Settings page (spec §7)", () => {
 // jsdom has no layout, so this reads the page's style source. Measured in Chromium on 01.12.2026:
 // at 320 px and 200 % text the side-by-side rows reached x 350 (en) and x 331 (nb).
 describe("Settings rows at large text", () => {
-	const source = readFileSync(new URL("../pages/[locale]/settings.astro", import.meta.url), "utf8")
-
 	it("stacks label over value by default and puts them side by side only from 18em", () => {
 		expect(source).toMatch(/\n\tdl \.row \{\s*display: grid;\s*grid-template-columns: 1fr;/)
 		const wide = source.slice(source.indexOf("@media (min-width: 18em) {"))
@@ -533,10 +527,7 @@ describe("Settings rows at large text", () => {
 	})
 })
 
-// The Play app shows the site in standalone mode, so one media query covers it and the installed
-// web app, before first paint and with no script.
 describe("Google Play row in the installed app", () => {
-	const source = readFileSync(new URL("../pages/[locale]/settings.astro", import.meta.url), "utf8")
 	const standalone = source.slice(source.indexOf("@media (display-mode: standalone) {"))
 
 	it("hides the row and keeps the list's first separator away", () => {
@@ -547,14 +538,18 @@ describe("Google Play row in the installed app", () => {
 			/\[data-install-row\]\[hidden\] \+ \[data-play-row\] \+ \.row \{\s*border-top: 0;\s*\}\s*\}/
 		)
 	})
+
+	it("sits between the install row and a row that always shows, the order that CSS reads", async () => {
+		const row = (await settings("en")).querySelector("#about [data-play-row]")
+		expect(row?.previousElementSibling?.hasAttribute("data-install-row")).toBe(true)
+		const next = row?.nextElementSibling
+		expect(next?.classList.contains("row")).toBe(true)
+		expect(next?.hasAttribute("hidden")).toBe(false)
+	})
 })
 
 describe("Delete all and the Spoilers box (spoiler switch spec §2, A23)", () => {
 	it("runs the removed-row refresh and the spoiler sync in one onDeleted callback", () => {
-		const source = readFileSync(
-			new URL("../pages/[locale]/settings.astro", import.meta.url),
-			"utf8"
-		)
 		expect(source).toMatch(
 			/wireDeleteDialog\(danger, .*, \(\) => \{\s*refreshRemoved\?\.\(\)\s*syncSpoilers\(\)\s*\}\)/
 		)
