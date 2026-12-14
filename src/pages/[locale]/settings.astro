@@ -428,15 +428,21 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 		border-radius: var(--radius);
 	}
 
-	/* Clips a row's hover fill to the list's rounded corners, so the separators stay straight. The
-	   language list opens out of its card, so only the label and value lists clip. */
+	/* The separators are the list's border color showing through a 1 px grid gap, so they sit only
+	   between the rows that show, whichever rows a script or a media query hides. Clipping keeps a
+	   row's fill inside the rounded corners. The language list opens out of its card, and the
+	   Language and Spoilers lists hold one row each, so only the label and value lists need this. */
 	dl.rows {
+		display: grid;
+		gap: 1px;
+		background: var(--border);
 		overflow: hidden;
 	}
 
 	/* The value under its label: the base, for large text on a phone. From 18em up (rows side by
 	   side) the label is muted on the left and the value or action on the right, the pattern phone
-	   settings screens use. */
+	   settings screens use. The row's fill covers the list's border color, so only the gaps show it.
+	   It sits on this plain selector so the hover and focus fills further down still win. */
 	.row {
 		display: flex;
 		flex-direction: column;
@@ -445,23 +451,15 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 		gap: var(--space-2) var(--space-3);
 		min-height: 48px;
 		padding: var(--space-3) 14px;
+		background: var(--bg-raised);
 		font-size: 0.875rem;
 	}
 
-	.row:not([hidden]) ~ .row {
-		border-top: 1px solid var(--border);
-	}
-
 	/* The installed app, the Play app included, hides the settings.playNote row. Its wording still
-	   holds in a Play app Custom Tab fallback (display-mode browser). While the install row is hidden,
-	   the row after this one opens the list, so it drops its separator. */
+	   holds in a Play app Custom Tab fallback (display-mode browser). */
 	@media (display-mode: standalone) {
 		.rows > [data-play-row] {
 			display: none;
-		}
-
-		[data-install-row][hidden] + [data-play-row] + .row {
-			border-top: 0;
 		}
 	}
 

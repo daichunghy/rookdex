@@ -530,21 +530,22 @@ describe("Settings rows at large text", () => {
 describe("Google Play row in the installed app", () => {
 	const standalone = source.slice(source.indexOf("@media (display-mode: standalone) {"))
 
-	it("hides the row and keeps the list's first separator away", () => {
+	it("hides the row", () => {
 		expect(standalone).toMatch(
-			/^@media \(display-mode: standalone\) \{\s*\.rows > \[data-play-row\] \{\s*display: none;\s*\}/
-		)
-		expect(standalone).toMatch(
-			/\[data-install-row\]\[hidden\] \+ \[data-play-row\] \+ \.row \{\s*border-top: 0;\s*\}\s*\}/
+			/^@media \(display-mode: standalone\) \{\s*\.rows > \[data-play-row\] \{\s*display: none;\s*\}\s*\}/
 		)
 	})
+})
 
-	it("sits between the install row and a row that always shows, the order that CSS reads", async () => {
-		const row = (await settings("en")).querySelector("#about [data-play-row]")
-		expect(row?.previousElementSibling?.hasAttribute("data-install-row")).toBe(true)
-		const next = row?.nextElementSibling
-		expect(next?.classList.contains("row")).toBe(true)
-		expect(next?.hasAttribute("hidden")).toBe(false)
+// Measured in Chromium on 14.12.2026 at 320 and 1280 px, in the browser and with the standalone
+// rule forced on: each label and value list shows 1 px lines between its shown rows only.
+describe("Settings row separators", () => {
+	it("draws them as a 1 px grid gap over the border color, never as row borders", () => {
+		expect(source).toMatch(
+			/\n\tdl\.rows \{\s*display: grid;\s*gap: 1px;\s*background: var\(--border\);\s*overflow: hidden;\s*\}/
+		)
+		expect(source).toMatch(/\n\t\.row \{[^}]*background: var\(--bg-raised\);/)
+		expect(source).not.toMatch(/border-top: 1px solid var\(--border\)/)
 	})
 })
 
