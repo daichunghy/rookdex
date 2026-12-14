@@ -667,7 +667,7 @@
 	"privacy.androidTitle": "Android-appen",
 	"privacy.androidBody": "Rookdex-appen på Google Play er dette nettstedet, åpnet i en nettleser på telefonen, pluss alderssjekken som er beskrevet under. Som regel er nettleseren Chrome, men det kan være en annen nettleser du har valgt som standard. Alt på denne siden gjelder for appen, og nettleserens egen personvernerklæring gjelder for nettleseren.",
 	"privacy.androidAgeCheck": "Hver gang Android-appen starter, sjekker den med Google Play om loven der du bor krever alderssjekk. Bare hvis den gjør det, ber appen Google Play om et alderssignal: aldersgruppen din og noen tilhørende opplysninger, for eksempel om en forelder har godkjent en endring. Appen lagrer aldri svaret og sender det ikke videre.",
-	"privacy.androidLink": "Chromes personvernerklæring",
+	"privacy.androidLink": "Forstå personvern i Chrome",
 	"privacy.deleteTitle": "Slett dataene dine",
 	"privacy.deleteBody": "Gå til Innstillinger og velg «{button}». Det sletter profilene og fremgangen din, hvilken profil som er aktiv, språkvalget ditt, sjekklisten fra før lansering, om Skjul funnet er på, om spoilere vises og hvilke skjulte lister du har åpnet, og datoen for siste sikkerhetskopi med påminnelsens telling. Merknadene om installeringsforslaget og lagringstipset blir liggende, så de ikke kommer tilbake. Sikkerhetskopier du har lagret, blir liggende der du lagret dem. For å fjerne alt, også kopien som virker uten nett, sletter du nettstedets data i nettleserens nettstedsinnstillinger. Å avinstallere Android-appen gjør ikke dette, fordi dataene ligger i nettleseren.",
 	"privacy.deleteLink": "Åpne Innstillinger",

@@ -161,7 +161,7 @@ describe("Privacy page (Android spec §3)", () => {
 		)
 		expect(hrefs).toEqual([
 			"https://www.cloudflare.com/privacypolicy/",
-			"https://www.google.com/chrome/privacy/",
+			"https://support.google.com/chrome/answer/14225066",
 		])
 		expect(
 			text(doc.querySelector('a[href="https://www.cloudflare.com/privacypolicy/"]'))
