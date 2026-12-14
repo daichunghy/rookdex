@@ -198,8 +198,9 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 					<span data-install-ios hidden>{t("settings.iosHowTo")}</span>
 				</dd>
 			</div>
-			{/* One copy key, so the line can become a Google Play link once the listing is live. */}
-			<div class="row row-long">
+			{/* One copy key, so the line can become a Google Play link once the listing is live. The
+			    installed app hides it: the Play app shows the site in standalone mode too. */}
+			<div class="row row-long" data-play-row>
 				<dt>{t("settings.android")}</dt>
 				<dd>{t("settings.playNote")}</dd>
 			</div>
@@ -450,6 +451,19 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 
 	.row:not([hidden]) ~ .row {
 		border-top: 1px solid var(--border);
+	}
+
+	/* "Coming to Google Play soon" is for the website only. In the installed app (the Play app
+	   included) it would point people to where they already are. Until the install row shows
+	   "Installed", the row after this one opens the list, so it drops its separator. */
+	@media (display-mode: standalone) {
+		.rows > [data-play-row] {
+			display: none;
+		}
+
+		[data-install-row][hidden] + [data-play-row] + .row {
+			border-top: 0;
+		}
 	}
 
 	/* Label and value rows are a grid. Side by side (from 18em), the value keeps its full width

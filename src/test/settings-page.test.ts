@@ -296,13 +296,18 @@ describe("Settings page (spec §7)", () => {
 			"Android-app",
 			"Kommer snart på Google Play. Til da kan du installere Rookdex fra nettleseren.",
 		],
-	] as const)("says the Android app is coming to Google Play in %s", async (locale, term, note) => {
-		const doc = await settings(locale)
-		const row = [...doc.querySelectorAll("#about dl > div")][1]
-		expect(row?.querySelector("dt")?.textContent).toBe(term)
-		expect(row?.querySelector("dd")?.textContent?.trim()).toBe(note)
-		expect(row?.hasAttribute("hidden")).toBe(false)
-	})
+	] as const)(
+		"says the Android app is coming to Google Play on the website in %s",
+		async (locale, term, note) => {
+			const doc = await settings(locale)
+			const row = [...doc.querySelectorAll("#about dl > div")][1]
+			expect(row?.hasAttribute("data-play-row")).toBe(true)
+			expect(row?.previousElementSibling?.hasAttribute("data-install-row")).toBe(true)
+			expect(row?.querySelector("dt")?.textContent).toBe(term)
+			expect(row?.querySelector("dd")?.textContent?.trim()).toBe(note)
+			expect(row?.hasAttribute("hidden")).toBe(false)
+		}
+	)
 
 	it("stacks rows with long buttons on a phone, so no label wraps inside its button", async () => {
 		const doc = await settings("nb")
@@ -521,6 +526,22 @@ describe("Settings rows at large text", () => {
 		const wide = source.slice(source.indexOf("@media (min-width: 18em) {"))
 		expect(wide).toMatch(/^@media \(min-width: 18em\) \{\s*\.row \{\s*flex-direction: row;/)
 		expect(wide).toMatch(/dl \.row \{\s*grid-template-columns: minmax\(min-content, 1fr\) auto;/)
+	})
+})
+
+// The Play app shows the site in standalone mode, so one media query covers it and the installed
+// web app, before first paint and with no script.
+describe("Google Play row in the installed app", () => {
+	const source = readFileSync(new URL("../pages/[locale]/settings.astro", import.meta.url), "utf8")
+	const standalone = source.slice(source.indexOf("@media (display-mode: standalone) {"))
+
+	it("hides the row and keeps the list's first separator away", () => {
+		expect(standalone).toMatch(
+			/^@media \(display-mode: standalone\) \{\s*\.rows > \[data-play-row\] \{\s*display: none;\s*\}/
+		)
+		expect(standalone).toMatch(
+			/\[data-install-row\]\[hidden\] \+ \[data-play-row\] \+ \.row \{\s*border-top: 0;\s*\}\s*\}/
+		)
 	})
 })
 
