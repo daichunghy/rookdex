@@ -89,8 +89,9 @@ export function readPage(html) {
 		(s ?? "")
 			.replace(/<[^>]+>/g, " ")
 			.replace(/&nbsp;|&#160;/g, " ")
-			.replace(/&amp;/g, "&")
 			.replace(/&#39;|&#x27;|&#x2019;|&apos;|&rsquo;|&#8217;|’/gi, "'")
+			// Last, so "&amp;#39;" stays the text "&#39;" instead of being decoded twice.
+			.replace(/&amp;/g, "&")
 			.replace(/\s+/g, " ")
 			.trim()
 	const body = html.replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, " ")
@@ -109,6 +110,9 @@ const bareHost = (url) => url.host.replace(/^www\./, "")
  * "moved" (ends on another site), "unreachable" (no answer or an error status) or "script-only"
  * (a 200 with almost no text). `error` is the fetch failure's code when no response came; `html`
  * is missing when the answer isn't a page (a PDF, an image).
+ *
+ * @param {{ url: string, status?: number, finalUrl?: string, html?: string,
+ *   headers?: Record<string, string | null | undefined>, error?: string }} response
  */
 export function classify({ url, status, finalUrl, html, headers = {}, error }) {
 	if (error === "INVALID_URL") return { kind: "dead", note: "not a valid address" }

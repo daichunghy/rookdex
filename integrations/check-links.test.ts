@@ -60,6 +60,12 @@ describe("readPage", () => {
 		)
 		expect(page).toEqual({ title: "A & B", heading: "Big news", text: "A & B Big news Body text" })
 	})
+
+	it("decodes an escaped entity once, never twice", () => {
+		expect(readPage(html("Write &amp;#39; for an apostrophe", "")).title).toBe(
+			"Write &#39; for an apostrophe"
+		)
+	})
 })
 
 describe("classify", () => {
