@@ -9,6 +9,8 @@ import { axeViolations } from "./axe"
 import { renderDoc } from "./render"
 
 const settings = (locale: "en" | "nb") => renderDoc(Settings, { params: { locale } })
+// The page source, for the checks jsdom cannot make (no layout, no media queries).
+const source = readFileSync(new URL("../pages/[locale]/settings.astro", import.meta.url), "utf8")
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -289,20 +291,23 @@ describe("Settings page (spec §7)", () => {
 		[
 			"en",
 			"Android app",
-			"Coming to Google Play soon. Until then, install Rookdex from your browser.",
+			"Coming to Google Play for everyone soon. Until then, install Rookdex from your browser.",
 		],
 		[
 			"nb",
 			"Android-app",
-			"Kommer snart på Google Play. Til da kan du installere Rookdex fra nettleseren.",
+			"Kommer snart på Google Play for alle. Til da kan du installere Rookdex fra nettleseren.",
 		],
-	] as const)("says the Android app is coming to Google Play in %s", async (locale, term, note) => {
-		const doc = await settings(locale)
-		const row = [...doc.querySelectorAll("#about dl > div")][1]
-		expect(row?.querySelector("dt")?.textContent).toBe(term)
-		expect(row?.querySelector("dd")?.textContent?.trim()).toBe(note)
-		expect(row?.hasAttribute("hidden")).toBe(false)
-	})
+	] as const)(
+		"says the Android app is coming to Google Play on the website in %s",
+		async (locale, term, note) => {
+			const doc = await settings(locale)
+			const row = doc.querySelector("#about [data-play-row]")
+			expect(row?.querySelector("dt")?.textContent).toBe(term)
+			expect(row?.querySelector("dd")?.textContent?.trim()).toBe(note)
+			expect(row?.hasAttribute("hidden")).toBe(false)
+		}
+	)
 
 	it("stacks rows with long buttons on a phone, so no label wraps inside its button", async () => {
 		const doc = await settings("nb")
@@ -514,8 +519,6 @@ describe("Settings page (spec §7)", () => {
 // jsdom has no layout, so this reads the page's style source. Measured in Chromium on 01.12.2026:
 // at 320 px and 200 % text the side-by-side rows reached x 350 (en) and x 331 (nb).
 describe("Settings rows at large text", () => {
-	const source = readFileSync(new URL("../pages/[locale]/settings.astro", import.meta.url), "utf8")
-
 	it("stacks label over value by default and puts them side by side only from 18em", () => {
 		expect(source).toMatch(/\n\tdl \.row \{\s*display: grid;\s*grid-template-columns: 1fr;/)
 		const wide = source.slice(source.indexOf("@media (min-width: 18em) {"))
@@ -524,12 +527,40 @@ describe("Settings rows at large text", () => {
 	})
 })
 
+describe("Google Play row in the installed app", () => {
+	const standalone = source.slice(source.indexOf("@media (display-mode: standalone) {"))
+
+	it("hides the row", () => {
+		expect(standalone).toMatch(
+			/^@media \(display-mode: standalone\) \{\s*\.rows > \[data-play-row\] \{\s*display: none;\s*\}\s*\}/
+		)
+	})
+})
+
+// Measured in Chromium on 14.12.2026 at 320 and 1280 px, in the browser and with the standalone
+// rule forced on: each label and value list shows 1 px lines between its shown rows only. At 320 px
+// and 200 % text no row grows past its card, before or after the gap rewrite.
+describe("Settings row separators", () => {
+	it("draws them as a 1 px grid gap over the border color, never as row borders", () => {
+		expect(source).toMatch(
+			/\n\tdl\.rows \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\);\s*gap: 1px;\s*background: var\(--border\);\s*overflow: hidden;\s*\}/
+		)
+		expect(source).toMatch(/\n\t\.row \{[^}]*background: var\(--bg-raised\);/)
+		expect(source).not.toMatch(/\.row[\w.:-]*\s*\{[^}]*(border-(top|block-start)|box-shadow)/)
+	})
+
+	it("keeps them in forced colors and rounds the one row whose list doesn't clip", () => {
+		expect(source).toMatch(
+			/@media \(forced-colors: active\) \{\s*dl\.rows > \.row \{\s*outline: 1px solid CanvasText;\s*\}\s*\}/
+		)
+		expect(source).toMatch(
+			/\n\t\.row\.spoiler-row \{[^}]*border-radius: calc\(var\(--radius\) - 1px\);/
+		)
+	})
+})
+
 describe("Delete all and the Spoilers box (spoiler switch spec §2, A23)", () => {
 	it("runs the removed-row refresh and the spoiler sync in one onDeleted callback", () => {
-		const source = readFileSync(
-			new URL("../pages/[locale]/settings.astro", import.meta.url),
-			"utf8"
-		)
 		expect(source).toMatch(
 			/wireDeleteDialog\(danger, .*, \(\) => \{\s*refreshRemoved\?\.\(\)\s*syncSpoilers\(\)\s*\}\)/
 		)

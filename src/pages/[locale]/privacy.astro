@@ -14,7 +14,7 @@ const { locale } = Astro.params
 if (!isLocale(locale)) throw new Error(`Unknown locale: ${locale}`)
 const { t } = translator(locale as Locale)
 // The day this text last changed. Move it with every change to the privacy copy.
-const UPDATED = new Date("2026-12-11T00:00:00Z")
+const UPDATED = new Date("2026-12-14T00:00:00Z")
 const dateLocale = locale === "nb" ? "nb-NO" : "en-GB"
 const updated = new Intl.DateTimeFormat(dateLocale, { dateStyle: "long", timeZone: "UTC" }).format(
 	UPDATED
@@ -43,9 +43,9 @@ const updated = new Intl.DateTimeFormat(dateLocale, { dateStyle: "long", timeZon
 			</ul>
 		</section>
 
-		<section aria-labelledby="privacy-leaves">
-			<h2 id="privacy-leaves">{t("privacy.leavesTitle")}</h2>
-			<p>{t("privacy.leavesBody")}</p>
+		<section aria-labelledby="privacy-tracking">
+			<h2 id="privacy-tracking">{t("privacy.trackingTitle")}</h2>
+			<p>{t("privacy.trackingBody")}</p>
 		</section>
 
 		<section aria-labelledby="privacy-security">
@@ -80,7 +80,7 @@ const updated = new Intl.DateTimeFormat(dateLocale, { dateStyle: "long", timeZon
 			<p>{t("privacy.androidBody")}</p>
 			<p>{t("privacy.androidAgeCheck")}</p>
 			<p>
-				<ExternalLink href="https://www.google.com/chrome/privacy/" locale={locale as Locale}>
+				<ExternalLink href="https://support.google.com/chrome/answer/14225066" locale={locale as Locale}>
 					{t("privacy.androidLink")}
 				</ExternalLink>
 			</p>

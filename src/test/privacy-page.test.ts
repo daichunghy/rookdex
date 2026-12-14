@@ -84,7 +84,7 @@ describe("Privacy page (Android spec §3)", () => {
 		const doc = await page(locale)
 		expect([...doc.querySelectorAll("main section > h2")].map((h) => h.textContent)).toEqual([
 			t("privacy.storedTitle"),
-			t("privacy.leavesTitle"),
+			t("privacy.trackingTitle"),
 			t("privacy.securityTitle"),
 			t("privacy.hostingTitle"),
 			t("privacy.linksTitle"),
@@ -161,7 +161,7 @@ describe("Privacy page (Android spec §3)", () => {
 		)
 		expect(hrefs).toEqual([
 			"https://www.cloudflare.com/privacypolicy/",
-			"https://www.google.com/chrome/privacy/",
+			"https://support.google.com/chrome/answer/14225066",
 		])
 		expect(
 			text(doc.querySelector('a[href="https://www.cloudflare.com/privacypolicy/"]'))
