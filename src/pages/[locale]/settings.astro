@@ -429,14 +429,30 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 	}
 
 	/* The separators are the list's border color showing through a 1 px grid gap, so they sit only
-	   between the rows that show, whichever rows a script or a media query hides. Clipping keeps a
-	   row's fill inside the rounded corners. The language list opens out of its card, and the
-	   Language and Spoilers lists hold one row each, so only the label and value lists need this. */
+	   between the rows that show, whichever rows a script or a media query hides. The column never
+	   grows past the card, as block rows didn't. Clipping keeps a row's fill inside the rounded
+	   corners. The language list opens out of its card, and the Language and Spoilers lists hold one
+	   row each, so only the label and value lists need this. */
 	dl.rows {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1px;
 		background: var(--border);
 		overflow: hidden;
+	}
+
+	/* Forced colors replace backgrounds, which would blank the gaps: the list keeps a system line
+	   color and its rows take the system colors again. */
+	@media (forced-colors: active) {
+		dl.rows {
+			forced-color-adjust: none;
+			background: CanvasText;
+			border-color: CanvasText;
+		}
+
+		dl.rows > .row {
+			forced-color-adjust: auto;
+		}
 	}
 
 	/* The value under its label: the base, for large text on a phone. From 18em up (rows side by
@@ -670,11 +686,13 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 
 	/* The switch row stacks the label, the hint and the status at every width: the hint is a
 	   sentence, and it reads under the label it explains. The label row keeps the 44 px tap height. */
+	/* Its list doesn't clip, so the row rounds its own fill inside the card's border. */
 	.row.spoiler-row {
 		flex-direction: column;
 		align-items: stretch;
 		gap: 0;
 		padding-block: var(--space-1) var(--space-3);
+		border-radius: calc(var(--radius) - 1px);
 	}
 
 	.spoiler-row .check-label {

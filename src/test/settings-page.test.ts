@@ -538,14 +538,24 @@ describe("Google Play row in the installed app", () => {
 })
 
 // Measured in Chromium on 14.12.2026 at 320 and 1280 px, in the browser and with the standalone
-// rule forced on: each label and value list shows 1 px lines between its shown rows only.
+// rule forced on: each label and value list shows 1 px lines between its shown rows only. At 320 px
+// and 200 % text no row grows past its card, before or after the gap rewrite.
 describe("Settings row separators", () => {
 	it("draws them as a 1 px grid gap over the border color, never as row borders", () => {
 		expect(source).toMatch(
-			/\n\tdl\.rows \{\s*display: grid;\s*gap: 1px;\s*background: var\(--border\);\s*overflow: hidden;\s*\}/
+			/\n\tdl\.rows \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\);\s*gap: 1px;\s*background: var\(--border\);\s*overflow: hidden;\s*\}/
 		)
 		expect(source).toMatch(/\n\t\.row \{[^}]*background: var\(--bg-raised\);/)
-		expect(source).not.toMatch(/border-top: 1px solid var\(--border\)/)
+		expect(source).not.toMatch(/\.row[^{]*\{[^}]*border-top/)
+	})
+
+	it("keeps them in forced colors and rounds the one row whose list doesn't clip", () => {
+		expect(source).toMatch(
+			/@media \(forced-colors: active\) \{\s*dl\.rows \{\s*forced-color-adjust: none;\s*background: CanvasText;/
+		)
+		expect(source).toMatch(
+			/\n\t\.row\.spoiler-row \{[^}]*border-radius: calc\(var\(--radius\) - 1px\);/
+		)
 	})
 })
 
