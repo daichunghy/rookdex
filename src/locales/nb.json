@@ -643,7 +643,7 @@
 	"settings.shareButton": "Del Rookdex",
 	"settings.feedback": "Tilbakemelding",
 	"privacy.title": "Personvern­erklæring",
-	"privacy.description": "Hva Rookdex lagrer på enheten din, hva verten for nettstedet ser og hvordan du sletter det. Ingen konto, ingen informasjonskapsler, ingen analyse.",
+	"privacy.description": "Hva Rookdex lagrer på enheten din, hva nettstedets vert ser og hvordan du sletter det. Ingen konto, ingen informasjonskapsler, ingen analyse og ingen sporing.",
 	"privacy.intro": "Fremgangen din blir på enheten din. Det finnes ingen konto og ingenting å registrere seg for.",
 	"privacy.updated": "Sist oppdatert {date}",
 	"privacy.storedTitle": "Hva Rookdex lagrer, bare på enheten din",
