@@ -20,6 +20,16 @@ describe("seedUrls", () => {
 		])
 	})
 
+	it("skips a retired item, which never ships its sources", () => {
+		const data = {
+			items: [
+				{ id: "vehicles/gone", retired: true, sources: [{ url: "https://a.example/gone" }] },
+				{ id: "vehicles/here", sources: [{ url: "https://a.example/here" }] },
+			],
+		}
+		expect(seedUrls(data, "f.json").map((found) => found.url)).toEqual(["https://a.example/here"])
+	})
+
 	it("names only the file for a URL outside any item", () => {
 		expect(seedUrls([{ url: "https://a.example/" }], "f.json")).toEqual([
 			{ url: "https://a.example/", where: "f.json" },

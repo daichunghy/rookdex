@@ -44,7 +44,8 @@ const CHALLENGE = [
 /** Response headers a bot check sets on the page it shows instead of the real one. */
 const CHALLENGE_HEADERS = ["cf-mitigated", "x-amzn-waf-action"]
 
-/** Every http(s) URL among the string values of `data`, each with the id of its nearest item. */
+/** Every http(s) URL among the string values of `data`, each with the id of its nearest item.
+ *  A retired item is skipped: it ships its id and name only, never its sources. */
 export function seedUrls(data, file) {
 	const found = []
 	const walk = (value, id) => {
@@ -54,6 +55,7 @@ export function seedUrls(data, file) {
 		} else if (Array.isArray(value)) {
 			for (const item of value) walk(item, id)
 		} else if (value && typeof value === "object") {
+			if (value.retired === true) return
 			const own = typeof value.id === "string" ? value.id : id
 			for (const child of Object.values(value)) walk(child, own)
 		}
