@@ -20,15 +20,17 @@ export const SCRIPT_ONLY_CHARS = 200
 /** Below this many characters a not-found phrase anywhere in the text marks the page as dead. */
 export const SHORT_PAGE_CHARS = 1500
 
-/** Phrases a retired or missing page uses. "404" counts only in the title or the first heading. */
+/** Phrases a retired or missing page uses. A bare "404" counts only in the title or the first
+ *  heading (see classify); in the text it needs "not found" or "error" beside it. */
 const NOT_FOUND = [
 	/page not found/,
+	/\b404\b.{0,20}not found|not found.{0,20}\b404\b|error 404/,
 	/not be found/,
 	/no longer available/,
 	/(does not|doesn't|no longer) exists?/,
 	/has been (removed|retired|deleted)/,
 	/page (you requested|you are looking for|you're looking for)/,
-	/(page|content) isn't available/,
+	/(page|content|video|post|account|item|article) isn't available/,
 ]
 
 const CHALLENGE = [
@@ -86,7 +88,7 @@ export function readPage(html) {
 			.replace(/<[^>]+>/g, " ")
 			.replace(/&nbsp;|&#160;/g, " ")
 			.replace(/&amp;/g, "&")
-			.replace(/&#39;|&#x27;|&apos;|&rsquo;|&#8217;|’/g, "'")
+			.replace(/&#39;|&#x27;|&#x2019;|&apos;|&rsquo;|&#8217;|’/gi, "'")
 			.replace(/\s+/g, " ")
 			.trim()
 	const body = html.replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, " ")
@@ -102,11 +104,12 @@ const bareHost = (url) => url.host.replace(/^www\./, "")
 /**
  * What a response says about its link, with a short note: "ok", "dead" (404, 410, no such host),
  * "soft-dead" (answers, but reads as dead), "blocked" (turned away or shown a bot check),
- * "moved" (ends on another site), "unreachable" (no answer or a server error) or "script-only"
+ * "moved" (ends on another site), "unreachable" (no answer or an error status) or "script-only"
  * (a 200 with almost no text). `error` is the fetch failure's code when no response came; `html`
  * is missing when the answer isn't a page (a PDF, an image).
  */
 export function classify({ url, status, finalUrl, html, headers = {}, error }) {
+	if (error === "INVALID_URL") return { kind: "dead", note: "not a valid address" }
 	if (error) {
 		return error === "ENOTFOUND"
 			? { kind: "dead", note: "host not found" }
@@ -117,7 +120,7 @@ export function classify({ url, status, finalUrl, html, headers = {}, error }) {
 	if (status === 401 || status === 403 || status === 429)
 		return { kind: "blocked", note: String(status) }
 	if (
-		status === 202 ||
+		(status === 202 && page.text.length < SCRIPT_ONLY_CHARS) ||
 		CHALLENGE_HEADERS.some((name) => headers[name]) ||
 		CHALLENGE.some((re) => re.test(title))
 	) {
@@ -125,7 +128,6 @@ export function classify({ url, status, finalUrl, html, headers = {}, error }) {
 	}
 	if (status === 404 || status === 410) return { kind: "dead", note: String(status) }
 	if (status < 200 || status >= 300) return { kind: "unreachable", note: String(status) }
-	if (html === undefined) return { kind: "ok", note: `${status}, not a page` }
 
 	let from
 	let to
@@ -135,7 +137,7 @@ export function classify({ url, status, finalUrl, html, headers = {}, error }) {
 	} catch {
 		return { kind: "dead", note: "not a valid address" }
 	}
-	if (bareHost(to) !== bareHost(from)) return { kind: "moved", note: `ends on ${to.href}` }
+	// Reads as dead first, wherever it ended, so a redirect to another site's not-found page fails.
 	if (from.pathname.length > 1 && to.pathname === "/") {
 		return { kind: "soft-dead", note: `redirects to the home page ${to.href}` }
 	}
@@ -144,10 +146,15 @@ export function classify({ url, status, finalUrl, html, headers = {}, error }) {
 	const lead = `${title} ${page.heading.toLowerCase()}`
 	const text = page.text.toLowerCase()
 	const short = page.text.length < SHORT_PAGE_CHARS
-	if (/\b404\b/.test(lead) || NOT_FOUND.some((re) => re.test(lead) || (short && re.test(text)))) {
+	if (
+		html !== undefined &&
+		(/\b404\b/.test(lead) || NOT_FOUND.some((re) => re.test(lead) || (short && re.test(text))))
+	) {
 		const shown = page.title || page.heading || page.text.slice(0, 80)
 		return { kind: "soft-dead", note: `${status}, reads "${shown.slice(0, 80)}"` }
 	}
+	if (bareHost(to) !== bareHost(from)) return { kind: "moved", note: `ends on ${to.href}` }
+	if (html === undefined) return { kind: "ok", note: `${status}, not a page` }
 	if (page.text.length < SCRIPT_ONLY_CHARS)
 		return { kind: "script-only", note: `${page.text.length} characters` }
 	return { kind: "ok", note: String(status) }
@@ -161,9 +168,14 @@ const HOST_PAUSE_MS = 1000
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** One GET with redirects followed. A 5xx or a dropped connection gets a second try; a 429 waits
- *  for its Retry-After (or 5 s, then 10 s) and tries again, twice at most. */
+/** One GET with redirects followed. A 5xx, a dropped connection or a missing host gets a second
+ *  try; a 429 waits for its Retry-After (or 5 s, then 10 s) and tries again, twice at most. */
 async function load(url) {
+	try {
+		new URL(url)
+	} catch {
+		return { url, error: "INVALID_URL" }
+	}
 	let failure
 	for (let attempt = 0; attempt < 3; attempt++) {
 		try {
@@ -191,7 +203,8 @@ async function load(url) {
 			return { url, status: response.status, finalUrl: response.url, html, headers }
 		} catch (error) {
 			failure = error.cause?.code ?? error.name
-			if (failure === "ENOTFOUND" || attempt >= 1) return { url, error: failure }
+			if (attempt >= 1) return { url, error: failure }
+			await wait(2000)
 		}
 	}
 	return { url, error: failure ?? "no answer" }
@@ -218,22 +231,28 @@ async function render(browser, url) {
 	}
 }
 
-/** Runs `task` over `items`, at most `total` at once and one at a time against each host, with a
- *  pause between two requests to the same host. A task that throws counts as unreachable. */
+/** Runs `task` over `items`, at most `total` at once and one at a time against each host (with or
+ *  without www.), at least HOST_PAUSE_MS after the last request to it ended. A task that throws
+ *  counts as unreachable. */
 async function pool(items, task, total = 8) {
 	const hostOf = (item) => {
 		try {
-			return new URL(item).host
+			return bareHost(new URL(item))
 		} catch {
 			return item
 		}
 	}
 	const busy = new Set()
+	const lastEnd = new Map()
 	const queue = [...items]
 	const results = []
+	const ready = (item) => {
+		const host = hostOf(item)
+		return !busy.has(host) && Date.now() - (lastEnd.get(host) ?? 0) >= HOST_PAUSE_MS
+	}
 	const next = async () => {
 		while (queue.length > 0) {
-			const index = queue.findIndex((item) => !busy.has(hostOf(item)))
+			const index = queue.findIndex(ready)
 			if (index === -1) {
 				await wait(50)
 				continue
@@ -246,7 +265,7 @@ async function pool(items, task, total = 8) {
 			} catch (error) {
 				results.push({ url: item, kind: "unreachable", note: String(error) })
 			}
-			await wait(HOST_PAUSE_MS)
+			lastEnd.set(host, Date.now())
 			busy.delete(host)
 		}
 	}
@@ -315,7 +334,7 @@ async function main() {
 		["dead", "Dead"],
 		["soft-dead", "Answers, but reads as dead"],
 		["moved", "Ends on another site (read by hand)"],
-		["unreachable", "No answer or a server error (read by hand)"],
+		["unreachable", "No answer or an error status (read by hand)"],
 		["script-only", "Still empty after rendering (read by hand)"],
 		["blocked", "Turns automated requests away (read by hand)"],
 	]

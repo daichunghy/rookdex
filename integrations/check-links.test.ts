@@ -188,6 +188,47 @@ describe("classify", () => {
 		expect(cloudflare.kind).toBe("blocked")
 	})
 
+	it("fails a redirect to another site's not-found page, and an address that can't be parsed", () => {
+		const elsewhere = classify({
+			url,
+			status: 200,
+			finalUrl: "https://new.example/not-found",
+			html: html("Page not found", filler(3000)),
+		})
+		expect(elsewhere.kind).toBe("soft-dead")
+		expect(classify({ url: "https://exa mple.com", error: "INVALID_URL" })).toEqual({
+			kind: "dead",
+			note: "not a valid address",
+		})
+	})
+
+	it("reads a short page whose text says 404 beside not found as dead", () => {
+		expect(ok(`<h2>404</h2><p>Not found. ${filler(250)}</p>`, "Example Site").kind).toBe(
+			"soft-dead"
+		)
+	})
+
+	it("reads a removed video or post as dead", () => {
+		expect(ok(`<h1>This video isn’t available anymore</h1><p>${filler(2000)}</p>`).kind).toBe(
+			"soft-dead"
+		)
+		expect(ok(`<h1>This page doesn&#x2019;t exist</h1><p>${filler(2000)}</p>`).kind).toBe(
+			"soft-dead"
+		)
+	})
+
+	it("passes a 202 that comes with the page, and lists a file that ends on another site", () => {
+		expect(
+			classify({ url, status: 202, finalUrl: url, html: html("An article", filler(2000)) }).kind
+		).toBe("ok")
+		const file = classify({
+			url: "https://a.example/report.pdf",
+			status: 200,
+			finalUrl: "https://cdn.other.example/unrelated.pdf",
+		})
+		expect(file.kind).toBe("moved")
+	})
+
 	it("lists a page with almost no text as built by script", () => {
 		expect(ok(filler(SCRIPT_ONLY_CHARS - 50), "").kind).toBe("script-only")
 	})
