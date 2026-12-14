@@ -441,17 +441,11 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 		overflow: hidden;
 	}
 
-	/* Forced colors replace backgrounds, which would blank the gaps: the list keeps a system line
-	   color and its rows take the system colors again. */
+	/* Forced colors replace backgrounds, which would blank the gaps, but keep outlines. Each row's
+	   outline fills the 1 px gap beside it, and the list's clip cuts the outer edges. */
 	@media (forced-colors: active) {
-		dl.rows {
-			forced-color-adjust: none;
-			background: CanvasText;
-			border-color: CanvasText;
-		}
-
 		dl.rows > .row {
-			forced-color-adjust: auto;
+			outline: 1px solid CanvasText;
 		}
 	}
 

@@ -546,12 +546,12 @@ describe("Settings row separators", () => {
 			/\n\tdl\.rows \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\);\s*gap: 1px;\s*background: var\(--border\);\s*overflow: hidden;\s*\}/
 		)
 		expect(source).toMatch(/\n\t\.row \{[^}]*background: var\(--bg-raised\);/)
-		expect(source).not.toMatch(/\.row[^{]*\{[^}]*border-top/)
+		expect(source).not.toMatch(/\.row[\w.:-]*\s*\{[^}]*(border-(top|block-start)|box-shadow)/)
 	})
 
 	it("keeps them in forced colors and rounds the one row whose list doesn't clip", () => {
 		expect(source).toMatch(
-			/@media \(forced-colors: active\) \{\s*dl\.rows \{\s*forced-color-adjust: none;\s*background: CanvasText;/
+			/@media \(forced-colors: active\) \{\s*dl\.rows > \.row \{\s*outline: 1px solid CanvasText;\s*\}\s*\}/
 		)
 		expect(source).toMatch(
 			/\n\t\.row\.spoiler-row \{[^}]*border-radius: calc\(var\(--radius\) - 1px\);/
