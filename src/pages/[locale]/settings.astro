@@ -199,7 +199,7 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 				</dd>
 			</div>
 			{/* One copy key, so the line can become a Google Play link once the listing is live. */}
-			<div class="row row-long">
+			<div class="row row-long" data-play-row>
 				<dt>{t("settings.android")}</dt>
 				<dd>{t("settings.playNote")}</dd>
 			</div>
@@ -428,15 +428,31 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 		border-radius: var(--radius);
 	}
 
-	/* Clips a row's hover fill to the list's rounded corners, so the separators stay straight. The
-	   language list opens out of its card, so only the label and value lists clip. */
+	/* The separators are the list's border color showing through a 1 px grid gap, so they sit only
+	   between the rows that show, whichever rows a script or a media query hides. The column never
+	   grows past the card, as block rows didn't. Clipping keeps a row's fill inside the rounded
+	   corners. The language list opens out of its card, and the Language and Spoilers lists hold one
+	   row each, so only the label and value lists need this. */
 	dl.rows {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1px;
+		background: var(--border);
 		overflow: hidden;
+	}
+
+	/* Forced colors replace backgrounds, which would blank the gaps, but keep outlines. Each row's
+	   outline fills the 1 px gap beside it, and the list's clip cuts the outer edges. */
+	@media (forced-colors: active) {
+		dl.rows > .row {
+			outline: 1px solid CanvasText;
+		}
 	}
 
 	/* The value under its label: the base, for large text on a phone. From 18em up (rows side by
 	   side) the label is muted on the left and the value or action on the right, the pattern phone
-	   settings screens use. */
+	   settings screens use. The row's fill covers the list's border color, so only the gaps show it.
+	   It sits on this plain selector so the hover and focus fills further down still win. */
 	.row {
 		display: flex;
 		flex-direction: column;
@@ -445,11 +461,16 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 		gap: var(--space-2) var(--space-3);
 		min-height: 48px;
 		padding: var(--space-3) 14px;
+		background: var(--bg-raised);
 		font-size: 0.875rem;
 	}
 
-	.row:not([hidden]) ~ .row {
-		border-top: 1px solid var(--border);
+	/* The installed app, the Play app included, hides the settings.playNote row. Its wording still
+	   holds in a Play app Custom Tab fallback (display-mode browser). */
+	@media (display-mode: standalone) {
+		.rows > [data-play-row] {
+			display: none;
+		}
 	}
 
 	/* Label and value rows are a grid. Side by side (from 18em), the value keeps its full width
@@ -659,11 +680,13 @@ Astro.csp?.insertScriptHash(scriptHash(spoilerPrepaint))
 
 	/* The switch row stacks the label, the hint and the status at every width: the hint is a
 	   sentence, and it reads under the label it explains. The label row keeps the 44 px tap height. */
+	/* Its list doesn't clip, so the row rounds its own fill inside the card's border. */
 	.row.spoiler-row {
 		flex-direction: column;
 		align-items: stretch;
 		gap: 0;
 		padding-block: var(--space-1) var(--space-3);
+		border-radius: calc(var(--radius) - 1px);
 	}
 
 	.spoiler-row .check-label {

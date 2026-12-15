@@ -169,14 +169,18 @@
 			"nb": "Ute siden midnatt 19. november"
 		},
 		"summary": {
-			"en": "Rockstar set the release for midnight local time on 19 November, on both PS5 and Xbox Series X|S. In Norway that was 00:00 on Thursday 19 November.",
-			"nb": "Rockstar satte lanseringen til midnatt lokal tid 19. november, både på PS5 og Xbox Series X|S. I Norge var det kl. 00:00 torsdag 19. november."
+			"en": "Rockstar released the game worldwide on 19 November on PS5 and Xbox Series X|S, and it unlocked at midnight local time on both. In Norway that was 00:00 on Thursday 19 November.",
+			"nb": "Rockstar lanserte spillet over hele verden 19. november på PS5 og Xbox Series X|S, og det låste seg opp ved midnatt lokal tid på begge. I Norge var det kl. 00:00 torsdag 19. november."
 		},
 		"announced": "2026-11-19",
 		"sources": [
 			{
-				"url": "https://support.rockstargames.com/articles/29jV3Cv2cCgvwM1XgtMO5o/grand-theft-auto-vi-regional-pre-load-and-release-times-on-playstation-5-and-xbox-series-x-or-s",
-				"title": "Grand Theft Auto VI regional pre-load and release times on PlayStation 5 and XBOX Series X|S"
+				"url": "https://www.rockstargames.com/VI/out-now",
+				"title": "Grand Theft Auto VI: Out Now"
+			},
+			{
+				"url": "https://www.gamesradar.com/games/grand-theft-auto/gta-6-release-time/",
+				"title": "GTA 6 release time in all regions"
 			}
 		]
 	},

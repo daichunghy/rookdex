@@ -19,7 +19,8 @@
 		"test": "vitest run",
 		"test:smoke": "playwright test",
 		"typecheck": "astro check",
-		"deploy:check": "astro build && wrangler deploy --dry-run"
+		"deploy:check": "astro build && wrangler deploy --dry-run",
+		"check:links": "node integrations/check-links.mjs"
 	},
 	"dependencies": {
 		"@astrojs/markdown-satteri": "0.4.10",
@@ -47,5 +48,10 @@
 		"vitest": "5.1.2",
 		"vitest-axe": "0.1.0",
 		"wrangler": "4.169.1"
+	},
+	"overrides": {
+		"svgo": {
+			"css-what": "^8.1.0"
+		}
 	}
 }
