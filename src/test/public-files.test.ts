@@ -4,6 +4,17 @@ import { SHORTCUT_PATHS } from "../model/tabs"
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8")
 
+// The trimmed header lines of one path block in public/_headers, or null when the block is missing.
+const headerBlock = (path: string): string[] | null => {
+	const lines = read("public/_headers").split(/\r?\n/)
+	const start = lines.indexOf(path)
+	if (start < 0) return null
+	const block: string[] = []
+	for (let i = start + 1; i < lines.length && lines[i].startsWith(" "); i++)
+		block.push(lines[i].trim())
+	return block
+}
+
 /** Crawlers that collect pages to train AI models, spelled the way each operator documents them. */
 const TRAINING_CRAWLERS = [
 	"GPTBot",
@@ -101,13 +112,11 @@ describe("hosts and deploy (SEO spec §4.5, §4.6)", () => {
 	})
 
 	it("keeps the seed index and chunks out of search with a noindex header (spoiler switch spec §6)", () => {
-		const lines = read("public/_headers").split(/\r?\n/)
-		const data = lines.indexOf("/data/*")
-		expect(data).toBeGreaterThanOrEqual(0)
-		const block: string[] = []
-		for (let i = data + 1; i < lines.length && lines[i].startsWith(" "); i++)
-			block.push(lines[i].trim())
-		expect(block).toContain("X-Robots-Tag: noindex")
+		expect(headerBlock("/data/*")).toContain("X-Robots-Tag: noindex")
+	})
+
+	it("deletes any cached Network Error Logging policy on every response (W3C NEL 4.2 step 8)", () => {
+		expect(headerBlock("/*")).toContain('NEL: {"max_age":0}')
 	})
 
 	it("sends noindex on every workers.dev host", () => {
