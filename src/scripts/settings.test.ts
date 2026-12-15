@@ -6,6 +6,7 @@ import { createProfile, softDeleteProfile } from "../model/profiles"
 import { setDone } from "../model/progress"
 import { webRetiredKey } from "../model/removed"
 import { DB_NAME, openExistingStore, openStore, type Store } from "../model/store"
+import * as transfer from "../model/transfer"
 import type { DeleteResult } from "./delete-all"
 import {
 	type BackupDeps,
@@ -510,7 +511,8 @@ describe("wireBackupRows", () => {
 			openStore: options.broken
 				? () => Promise.reject(new Error("blocked"))
 				: () => openStore(factory),
-			transfer: () => import("../model/transfer"),
+			// Loaded up front: a cold dynamic import can outlast the waits below under full-suite load.
+			transfer: async () => transfer,
 			now: () => now,
 			download,
 			log: {
