@@ -233,6 +233,7 @@ describe("What's next (dashboard spec §4, §6.1)", () => {
 		await advance(0)
 		unmount()
 		const motion = stubMotion(false)
+		motion.mockClear()
 		land(true)
 		await advance(LOCK_MS)
 		expect(motion).not.toHaveBeenCalled()

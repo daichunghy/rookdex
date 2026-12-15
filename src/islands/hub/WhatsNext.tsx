@@ -56,7 +56,7 @@ export function WhatsNext({
 	const showing = held ?? groups
 	const rows = showing.flatMap((g) => g.items)
 
-	// A tick can outlive the list (a profile switch, a test ending). Once it is gone, the tick
+	// A tick can outlive the list (the island torn down, a test ending). Once it is gone, the tick
 	// stops: its timers are cleared and a save that lands later changes nothing here.
 	const mounted = useRef(true)
 	const timers = useRef(new Set<number>())
