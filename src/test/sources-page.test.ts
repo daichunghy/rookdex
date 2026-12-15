@@ -6,10 +6,27 @@ import { spoilersPrepaintScript } from "../scripts/spoilers-prepaint"
 import { renderDoc } from "./render"
 
 const live = seedItems.filter((item) => !item.retired)
-const page = (locale: "en" | "nb") => renderDoc(Sources, { params: { locale } })
+// The page holds an entry per live item, so a render takes 1 to 3 s alone and hit 18 s once under
+// full-suite load (15.12). The tests only read the page, so each locale renders once and is shared.
+// A test that changes the DOM must call renderDoc itself. A failed render is dropped, not reused.
+const rendered = new Map<"en" | "nb", Promise<Document>>()
+const page = (locale: "en" | "nb") => {
+	const hit = rendered.get(locale)
+	if (hit) return hit
+	const doc = renderDoc(Sources, { params: { locale } }).catch((error: unknown) => {
+		rendered.delete(locale)
+		throw error
+	})
+	rendered.set(locale, doc)
+	return doc
+}
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, " ").trim()
 
-describe("Sources page (feedback spec §5)", () => {
+// A test still pays for one render (the spoiler test also re-imports the page), past the 15 s
+// default under load. 60 s keeps that slack and still fails a real hang.
+const fullPage = { timeout: 60_000 }
+
+describe("Sources page (feedback spec §5)", fullPage, () => {
 	it("fills the screen from 2560 px like the tracker (tracker refresh spec §14.2)", async () => {
 		const main = (await page("en")).querySelector("main")
 		expect(main?.classList.contains("cards-wide")).toBe(true)
@@ -132,7 +149,7 @@ describe("Sources page (feedback spec §5)", () => {
 	})
 })
 
-describe("Sources page spoiler entries (spoiler switch spec §5)", () => {
+describe("Sources page spoiler entries (spoiler switch spec §5)", fullPage, () => {
 	// The animals seed has no story spoilers, so this test marks one bird as a spoiler.
 	const birds = live.filter((item) => item.category === "animals" && item.group === "birds")
 
