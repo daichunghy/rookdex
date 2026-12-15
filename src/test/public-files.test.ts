@@ -110,6 +110,16 @@ describe("hosts and deploy (SEO spec §4.5, §4.6)", () => {
 		expect(block).toContain("X-Robots-Tag: noindex")
 	})
 
+	it("deletes any cached Network Error Logging policy on every response (W3C NEL 4.2 step 8)", () => {
+		const lines = read("public/_headers").split(/\r?\n/)
+		const all = lines.indexOf("/*")
+		expect(all).toBeGreaterThanOrEqual(0)
+		const block: string[] = []
+		for (let i = all + 1; i < lines.length && lines[i].startsWith(" "); i++)
+			block.push(lines[i].trim())
+		expect(block).toContain('NEL: {"max_age":0}')
+	})
+
 	it("sends noindex on every workers.dev host", () => {
 		const lines = read("public/_headers").split(/\r?\n/)
 		const host = lines.indexOf("https://:version.:subdomain.workers.dev/*")
