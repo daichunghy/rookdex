@@ -71,7 +71,8 @@ describe("links on their own line use .go-link", () => {
 		expect(hub).toContain(`<a class="go-link" href={getRelativeLocaleUrl(locale, "tracker")}>`)
 	})
 
-	it("on the Sources page: every source and every back link", async () => {
+	// The Sources page renders an entry per live item; under full-suite load that passed the 15 s default.
+	it("on the Sources page: every source and every back link", { timeout: 60_000 }, async () => {
 		const doc = await renderDoc(SourcesPage, { params: { locale: "en" } })
 		const links = doc.querySelectorAll(".source-entry a")
 		expect(links.length).toBeGreaterThan(0)
