@@ -210,4 +210,32 @@ describe("What's next (dashboard spec §4, §6.1)", () => {
 		expect(row("Van")).toHaveAttribute("data-entering")
 		expect(box("Bike")).toHaveFocus()
 	})
+
+	// A tick that outlives the list must not touch the page: in a test file the page can be gone
+	// by then, and React's state update reads `window`.
+	it("leaves no timer behind when the list goes away mid-slide", async () => {
+		const { unmount } = render(<Harness save={async () => true} />)
+		fireEvent.click(box("Avocet"))
+		await advance(0)
+		expect(row("Avocet")).toHaveAttribute("data-leaving")
+		unmount()
+		expect(vi.getTimerCount()).toBe(0)
+	})
+
+	it("stops a tick whose save lands after the list went away", async () => {
+		let land: (saved: boolean) => void = () => {}
+		const save = () =>
+			new Promise<boolean>((resolve) => {
+				land = resolve
+			})
+		const { unmount } = render(<Harness save={save} />)
+		fireEvent.click(box("Avocet"))
+		await advance(0)
+		unmount()
+		const motion = stubMotion(false)
+		land(true)
+		await advance(LOCK_MS)
+		expect(motion).not.toHaveBeenCalled()
+		expect(vi.getTimerCount()).toBe(0)
+	})
 })

@@ -32,7 +32,6 @@ interface Props {
 	children?: ReactNode
 }
 
-const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 export function WhatsNext({
@@ -57,12 +56,35 @@ export function WhatsNext({
 	const showing = held ?? groups
 	const rows = showing.flatMap((g) => g.items)
 
+	// A tick can outlive the list (a profile switch, a test ending). Once it is gone, the tick
+	// stops: its timers are cleared and a save that lands later changes nothing here.
+	const mounted = useRef(true)
+	const timers = useRef(new Set<number>())
+	useEffect(() => {
+		mounted.current = true
+		const pendingTimers = timers.current
+		return () => {
+			mounted.current = false
+			for (const timer of pendingTimers) window.clearTimeout(timer)
+			pendingTimers.clear()
+		}
+	}, [])
+	const wait = (ms: number) =>
+		new Promise<void>((resolve) => {
+			const timer = window.setTimeout(() => {
+				timers.current.delete(timer)
+				resolve()
+			}, ms)
+			timers.current.add(timer)
+		})
+
 	async function tick(id: string, index: number) {
 		if (busy.current) return
 		busy.current = true
 		setHeld(groups)
 		setPending(id)
 		const saved = await onTick(id)
+		if (!mounted.current) return
 		setPending(null)
 		if (!saved) {
 			setHeld(null)
