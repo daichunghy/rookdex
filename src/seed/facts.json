@@ -107,14 +107,18 @@
 			"nb": "Albumet og Justice-musikken er ute"
 		},
 		"summary": {
-			"en": "Grand Theft Auto VI: The Album, with 34 original songs, is out on streaming services, CD and vinyl. A Deluxe Edition followed on 23 November and now lists 27 more tracks from the game. Justice's 30-track Original Score, which adapts to how you play, came out on 11 December.",
-			"nb": "Grand Theft Auto VI: The Album, med 34 nye låter, er ute på strømmetjenester, CD og vinyl. 23. november kom en Deluxe Edition, som nå har 27 låter til fra spillet. Original Score fra Justice, med 30 spor og musikk som tilpasser seg det du gjør, kom 11. desember."
+			"en": "Grand Theft Auto VI: The Album, with 34 original songs, is out on streaming services, CD and vinyl. A Deluxe Edition followed on 23 November and now lists 27 more tracks from the game. Justice's Original Score came out on 11 December with 51 tracks, on streaming services, CD and vinyl.",
+			"nb": "Grand Theft Auto VI: The Album, med 34 nye låter, er ute på strømmetjenester, CD og vinyl. 23. november kom en Deluxe Edition, som nå har 27 låter til fra spillet. Original Score fra Justice kom 11. desember med 51 spor, på strømmetjenester, CD og vinyl."
 		},
 		"announced": "2026-10-29",
 		"sources": [
 			{
 				"url": "https://www.rockstargames.com/newswire/article/39ak8a12395591/grand-theft-auto-vi-original-score-by-justice",
 				"title": "Grand Theft Auto VI: Original Score by Justice"
+			},
+			{
+				"url": "https://www.rockstargames.com/newswire/article/178oa87k22o9k5/grand-theft-auto-vi-original-score-by-justice-out-now",
+				"title": "Grand Theft Auto VI: Original Score by Justice Out Now"
 			},
 			{
 				"url": "https://www.rockstargames.com/newswire/article/7599a881942544/announcing-grand-theft-auto-vi-the-album-coming-november-19",
@@ -314,12 +318,12 @@
 		"id": "facts/metacritic-score",
 		"claim_key": "review-scores-metacritic",
 		"name": {
-			"en": "Rated 99 on Metacritic",
-			"nb": "99 på Metacritic"
+			"en": "Rated 98 on Metacritic",
+			"nb": "Vurdert til 98 på Metacritic"
 		},
 		"summary": {
-			"en": "Take-Two calls it the highest-rated game of all time, with a score of 99 on Metacritic. When reviews went live on 18 November, GamesRadar counted 107 of them and none were mixed or negative.",
-			"nb": "Take-Two kaller det tidenes best vurderte spill, med 99 på Metacritic. Da anmeldelsene kom 18. november, talte GamesRadar 107 av dem, og ingen var blandede eller negative."
+			"en": "Take-Two called it the highest-rated game of all time when it opened with 99 on Metacritic and no mixed reviews. On 10 December a first mixed review, a 7 out of 10, pulled the score down to 98, one point behind Ocarina of Time. Metacritic now counts 161 critic reviews.",
+			"nb": "Take-Two kalte det tidenes best vurderte spill da det åpnet med 99 på Metacritic og ingen blandede anmeldelser. 10. desember trakk den første blandede anmeldelsen, 7 av 10, snittet ned til 98, ett poeng bak Ocarina of Time. Metacritic teller nå 161 anmeldelser."
 		},
 		"announced": "2026-11-20",
 		"sources": [
@@ -330,6 +334,10 @@
 			{
 				"url": "https://www.gamesradar.com/games/grand-theft-auto/gta-6-metacritic-score-makes-it-the-highest-rated-game-of-all-time-matching-the-og-zelda-ocarina-of-time/",
 				"title": "GTA 6 Metacritic score makes it the highest-rated game of all time"
+			},
+			{
+				"url": "https://kotaku.com/grand-theft-auto-6-no-longer-has-a-99-on-metacritic-and-thats-fine-2001007945",
+				"title": "Grand Theft Auto 6 No Longer Has A 99 On Metacritic And That's Fine"
 			}
 		]
 	},
