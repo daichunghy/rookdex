@@ -100,6 +100,8 @@
 	"cheats.intro.phone": "Du taster dem inn på telefonen i spillet.",
 	"cheats.intro.saving": "Når du har slått på en juksekode, kan du ikke lagre eller låse opp prestasjoner resten av økten.",
 	"cheats.intro.unconfirmed": "En kode merket Ikke bekreftet ennå kommer fra bare én side og kan utløse en annen juksekode.",
+	"cheats.groupCount.one": "{count} juksekode",
+	"cheats.groupCount.other": "{count} juksekoder",
 	"cheats.filters": "Grupper",
 	"cheats.search.label": "Søk i juksekoder",
 	"cheats.search.placeholder": "Navn eller gruppe",

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { JSDOM } from "jsdom"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import raw from "../data/cheats.json"
+import { translator } from "../i18n"
 import { cheatFileSchema } from "../model/cheats"
 import Cheats from "../pages/[locale]/cheats.astro"
 import { wireDexSearch } from "../scripts/dex-search"
@@ -74,6 +75,23 @@ describe("Cheats page (guides-nav spec §4.1)", () => {
 		const doc = await page("en")
 		const counts = [...doc.querySelectorAll("section.cheat-group h2 .count")].map((c) => text(c))
 		expect(counts).toEqual(["10", "11", "21", "3", "16"])
+	})
+
+	it.each(["en", "nb"] as const)("gives cheat headings a spoken count in %s", async (locale) => {
+		const doc = await page(locale)
+		const headings = [...doc.querySelectorAll("section.cheat-group h2")]
+		expect(headings).toHaveLength(5)
+		for (const heading of headings) {
+			const badge = heading.querySelector(".count")
+			const count = text(badge)
+			expect(badge?.getAttribute("aria-hidden")).toBe("true")
+			const spoken = heading.querySelector(".visually-hidden")
+			expect(spoken?.previousSibling?.textContent).toMatch(/\S$/)
+			expect(spoken?.nextElementSibling).toBe(badge)
+			expect(text(spoken)).toBe(
+				`, ${translator(locale).plural("cheats.groupCount", Number(count))}`
+			)
+		}
 	})
 
 	it("does not repeat a group's sources on its cards", async () => {

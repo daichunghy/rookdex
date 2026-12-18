@@ -81,7 +81,7 @@ if (prepaint) Astro.csp?.insertScriptHash(scriptHash(prepaint))
 		dex.groups.map((group) => (
 			<section class="dex-group" aria-labelledby={`group-${group.id}`}>
 				<h2 id={`group-${group.id}`}>
-					{seedLabel(t, "group", group.id)} <span class="count">{group.items.length}</span>
+					{seedLabel(t, "group", group.id)}<span class="visually-hidden">, {plural("dex.itemCount", group.items.length)}</span> <span class="count" aria-hidden="true">{group.items.length}</span>
 				</h2>
 				{group.note && <p class="item-listed">{t("tracker.listed", group.note)}</p>}
 				{(() => {

@@ -21,7 +21,7 @@ export function getStaticPaths() {
 const { locale } = Astro.params
 if (!isLocale(locale)) throw new Error(`Unknown locale: ${locale}`)
 const loc = locale as Locale
-const { t } = translator(loc)
+const { t, plural } = translator(loc)
 const groups = (await getCollection("cheatGroups")).map((entry) => entry.data)
 const cheats = (await getCollection("cheats")).map((entry) => entry.data)
 const sections = cheatSections(groups, cheats)
@@ -80,7 +80,7 @@ const intro = [
 					return (
 						<section class="cheat-group" aria-labelledby={`group-${group.id}`}>
 							<h2 id={`group-${group.id}`}>
-								{group.name[loc]} <span class="count">{inGroup.length}</span>
+								{group.name[loc]}<span class="visually-hidden">, {plural("cheats.groupCount", inGroup.length)}</span> <span class="count" aria-hidden="true">{inGroup.length}</span>
 							</h2>
 							<CheatSources
 								class="group-sources"

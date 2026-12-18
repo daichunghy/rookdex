@@ -100,6 +100,8 @@
 	"cheats.intro.phone": "You enter them on the in-game phone.",
 	"cheats.intro.saving": "Once you turn a cheat on, saving and achievements stay off for the rest of the session.",
 	"cheats.intro.unconfirmed": "An input marked Not confirmed yet comes from one site only and may trigger a different cheat.",
+	"cheats.groupCount.one": "{count} cheat",
+	"cheats.groupCount.other": "{count} cheats",
 	"cheats.filters": "Groups",
 	"cheats.search.label": "Search cheats",
 	"cheats.search.placeholder": "Name or group",
