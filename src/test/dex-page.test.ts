@@ -71,8 +71,10 @@ describe("Dex category page (category pages spec §5)", () => {
 			const badge = heading.querySelector(".count")
 			const count = text(badge)
 			expect(badge?.getAttribute("aria-hidden")).toBe("true")
-			const noun = locale === "nb" ? "ting" : count === "1" ? "item" : "items"
-			expect(text(heading.querySelector(".visually-hidden"))).toBe(`, ${count} ${noun}`)
+			const spoken = heading.querySelector(".visually-hidden")
+			expect(spoken?.previousSibling?.textContent).toMatch(/\S$/)
+			expect(spoken?.nextElementSibling).toBe(badge)
+			expect(text(spoken)).toBe(`, ${translator(locale).plural("dex.itemCount", Number(count))}`)
 		}
 	})
 

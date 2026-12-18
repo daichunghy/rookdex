@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { JSDOM } from "jsdom"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import raw from "../data/cheats.json"
+import { translator } from "../i18n"
 import { cheatFileSchema } from "../model/cheats"
 import Cheats from "../pages/[locale]/cheats.astro"
 import { wireDexSearch } from "../scripts/dex-search"
@@ -84,8 +85,11 @@ describe("Cheats page (guides-nav spec §4.1)", () => {
 			const badge = heading.querySelector(".count")
 			const count = text(badge)
 			expect(badge?.getAttribute("aria-hidden")).toBe("true")
-			expect(text(heading.querySelector(".visually-hidden"))).toBe(
-				`, ${count} ${locale === "en" ? "cheats" : "juksekoder"}`
+			const spoken = heading.querySelector(".visually-hidden")
+			expect(spoken?.previousSibling?.textContent).toMatch(/\S$/)
+			expect(spoken?.nextElementSibling).toBe(badge)
+			expect(text(spoken)).toBe(
+				`, ${translator(locale).plural("cheats.groupCount", Number(count))}`
 			)
 		}
 	})
