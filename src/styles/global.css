@@ -3938,8 +3938,8 @@ html:has(.search-row) {
 		border-bottom: 1px solid var(--border);
 	}
 
+	/* Keep the base wrap so text enlargement can move tabs to a second row. */
 	.tabbar > ul {
-		flex-wrap: nowrap;
 		gap: var(--space-1);
 	}
 
@@ -3947,7 +3947,7 @@ html:has(.search-row) {
 		flex: initial;
 	}
 
-	/* All seven pages in one row and no Menu (spec §2.1, §2.2). */
+	/* Show all seven pages and hide the phone Menu (spec §2.1, §2.2). */
 	.tabbar > ul > .tab-wide {
 		display: flex;
 	}
