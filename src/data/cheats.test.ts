@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { cheatFileSchema, cheatSections } from "../model/cheats"
+import { outletOf } from "../model/outlet"
 import { allowlist } from "../model/seed"
 import { resolveTier } from "../model/tiers"
 import raw from "./cheats.json"
@@ -31,6 +32,21 @@ describe("cheats.json (guides-nav spec §4.3, §6.1)", () => {
 		].map((s) => s.url)
 		for (const url of urls)
 			expect(["official", "press"], url).toContain(resolveTier(url, allowlist))
+	})
+
+	it("cites one page per outlet across each cheat's fields", () => {
+		for (const cheat of data.cheats) {
+			const pages = new Map<string, string>()
+			for (const { url } of [...(cheat.input?.sources ?? []), ...(cheat.unlock?.sources ?? [])]) {
+				const outlet = outletOf(url)
+				const page = new URL(url)
+				page.hostname = outlet
+				page.hash = ""
+				const previous = pages.get(outlet)
+				if (previous) expect(page.href, `${cheat.id}: two pages from ${outlet}`).toBe(previous)
+				pages.set(outlet, page.href)
+			}
+		}
 	})
 
 	it("keeps the spawn-only vehicles on their cheat cards (spec §4.2)", () => {
