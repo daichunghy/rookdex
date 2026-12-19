@@ -122,6 +122,8 @@ const itemLang = seedLang(locale)
 
 	.source-section {
 		display: grid;
+		/* Keep long source labels from sizing the whole column wider than the page. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 12px;
 		margin-bottom: var(--space-5);
 	}
