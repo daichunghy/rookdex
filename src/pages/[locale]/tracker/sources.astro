@@ -122,6 +122,8 @@ const itemLang = seedLang(locale)
 
 	.source-section {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		overflow-wrap: anywhere;
 		gap: 12px;
 		margin-bottom: var(--space-5);
 	}
